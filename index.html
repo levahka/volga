@@ -1,0 +1,1133 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#E7EDEB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1413" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Бортжурнал">
+<meta name="description" content="Журнал заправок ГАЗ-21: расход от полного бака до полного с поправкой пробега по шинам.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.4 system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Бортжурнал Волги</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Oswald:wght@500;600&display=swap">
+<style>
+/* Layout: one narrow logbook column, a mechanical odometer drum as the signature, a fixed tab bar at the thumb */
+:root{
+  --bg:#E7EDEB; --surface:#F8FBFA; --sunk:#DCE5E2; --ink:#14201E; --muted:#55666A; --line:#C7D3CF;
+  --accent:#1D6A63; --accent-soft:#D3E8E4; --on-accent:#FFFFFF;
+  --signal:#B3261E; --good:#2B7A4B; --warn:#8F5B00;
+  --drum:#141917; --drum-ink:#F1EFE6; --drum-tenth:#A8231C;
+  --f-display:"Oswald","Arial Narrow","Roboto Condensed",system-ui,sans-serif;
+  --f-body:"Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1413; --surface:#162120; --sunk:#0B1110; --ink:#E1EAE7; --muted:#93A4A0; --line:#2A3936;
+    --accent:#5CBCAF; --accent-soft:#1B3532; --on-accent:#06201C;
+    --signal:#F0766B; --good:#6BCB8F; --warn:#E2A73F;
+    --drum:#040606; --drum-ink:#EEECE3; --drum-tenth:#B42C24;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1413; --surface:#162120; --sunk:#0B1110; --ink:#E1EAE7; --muted:#93A4A0; --line:#2A3936;
+  --accent:#5CBCAF; --accent-soft:#1B3532; --on-accent:#06201C;
+  --signal:#F0766B; --good:#6BCB8F; --warn:#E2A73F;
+  --drum:#040606; --drum-ink:#EEECE3; --drum-tenth:#B42C24;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
+.app{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px calc(100px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px}
+main{display:flex;flex-direction:column;gap:14px;min-width:0}
+p{margin:0}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+
+/* header */
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;flex-direction:column;min-width:0}
+.car{font-family:var(--f-display);font-weight:600;font-size:23px;letter-spacing:.03em;text-transform:uppercase;line-height:1.1;text-wrap:balance}
+.sub{color:var(--muted);font-size:13px}
+.odo{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.drums{display:inline-flex;gap:2px;padding:4px;border-radius:7px;background:var(--drum);box-shadow:0 1px 0 var(--line)}
+.drum{font-family:var(--f-mono);font-weight:600;font-size:21px;line-height:1;color:var(--drum-ink);min-width:21px;padding:7px 3px 6px;text-align:center;border-radius:2px;
+  background:linear-gradient(180deg,rgba(0,0,0,.6),rgba(255,255,255,.08) 42%,rgba(255,255,255,.08) 58%,rgba(0,0,0,.6)),var(--drum)}
+.drum.t{background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(255,255,255,.1) 42%,rgba(255,255,255,.1) 58%,rgba(0,0,0,.45)),var(--drum-tenth)}
+.drums.dim .drum{opacity:.45}
+.odo-l{font-size:11px;color:var(--muted);letter-spacing:.07em;text-transform:uppercase}
+
+/* panels and type */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.h{font-family:var(--f-display);font-weight:600;font-size:21px;letter-spacing:.01em;margin:0;line-height:1.15;text-wrap:balance}
+.h2{font-family:var(--f-display);font-weight:500;font-size:18px;margin:0;line-height:1.2;text-wrap:balance}
+.lbl{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.lead{color:var(--muted);max-width:60ch}
+.say{font-size:15px}
+.hint{font-size:13px;color:var(--muted)}
+.err{font-size:14px;color:var(--signal);font-weight:600}
+.note{background:var(--accent-soft);border-radius:12px;padding:12px 14px;font-size:14px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.note.warn{background:var(--sunk);color:var(--ink)}
+
+/* summary tiles */
+.tiles{padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0}
+.tile{padding:14px 14px 13px;min-width:0;display:flex;flex-direction:column;gap:3px}
+.tile:nth-child(odd){border-right:1px solid var(--line)}
+.tile:nth-child(-n+2){border-bottom:1px solid var(--line)}
+.tile .v{font-family:var(--f-display);font-size:31px;font-weight:600;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tile .v.acc{color:var(--accent)}
+.tile .v.dim{color:var(--muted)}
+.tile .u{font-family:var(--f-body);font-size:13px;font-weight:500;color:var(--muted);margin-left:5px}
+.tile .s{font-size:12.5px;color:var(--muted)}
+
+/* journal rows */
+.list{padding:6px 16px 4px;gap:0}
+.list-h{display:flex;align-items:baseline;justify-content:space-between;padding:10px 0 6px}
+.rows{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border:0;border-top:1px solid var(--line);background:none;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;border-radius:0}
+.row:hover .mid .o{color:var(--accent)}
+.row:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.d{display:flex;flex-direction:column;align-items:center;line-height:1}
+.d b{font-family:var(--f-display);font-size:23px;font-weight:600}
+.d small{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-top:3px}
+.mid{min-width:0;display:flex;flex-direction:column;gap:2px}
+.mid .o{font-family:var(--f-mono);font-size:14.5px;font-weight:500;font-variant-numeric:tabular-nums}
+.mid .m{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.chip{display:inline-block;font-size:11px;line-height:1.5;padding:1px 8px;border-radius:999px;background:var(--sunk);color:var(--muted);font-weight:600;border:0;font-family:inherit}
+.chip.warn{color:var(--warn)} .chip.bad{color:var(--signal)} .chip.ex{color:var(--accent)}
+.chip.on{background:var(--accent-soft);color:var(--accent)}
+button.chip{cursor:pointer;padding:4px 10px;font-size:12px}
+.res{text-align:right;line-height:1.1;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.res b{font-family:var(--f-display);font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}
+.res small{color:var(--muted);font-size:11.5px;max-width:110px}
+
+/* forms */
+.form{display:flex;flex-direction:column;gap:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fld{display:flex;flex-direction:column;gap:5px;min-width:0}
+.fld>span{font-size:12.5px;color:var(--muted);line-height:1.25}
+input,select{font:inherit;font-size:16px;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;min-width:0}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block}
+input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+input::placeholder{color:var(--muted);opacity:.7}
+.checks{display:flex;flex-direction:column}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line);cursor:pointer}
+.chk:last-child{border-bottom:1px solid var(--line)}
+.chk input{width:22px;height:22px;min-height:0;accent-color:var(--accent);flex:none;margin:1px 0 0;padding:0}
+.chk b{font-weight:600;display:block}
+.chk small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+fieldset.seg{border:0;padding:0;margin:0;min-width:0;display:flex;flex-direction:column;gap:6px}
+fieldset.seg legend{font-size:12.5px;color:var(--muted);padding:0;margin-bottom:6px}
+.seg-row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--sunk);border-radius:11px;padding:3px;gap:3px}
+.seg-row label{position:relative;cursor:pointer}
+.seg-row input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
+.seg-row span{display:block;text-align:center;padding:8px 4px;border-radius:8px;font-size:14px;font-weight:500;color:var(--muted)}
+.seg-row input:checked+span{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.14)}
+.seg-row input:focus-visible+span{outline:2px solid var(--accent)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:600;font-size:15px;border-radius:11px;padding:11px 16px;border:1px solid transparent;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--ink);background:transparent}
+.btn.primary{background:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.ghost{border-color:var(--line)}
+.btn.ghost:hover{background:var(--sunk)}
+.btn.danger{color:var(--signal);border-color:var(--line)}
+.btn.danger.armed{background:var(--signal);color:var(--surface);border-color:var(--signal)}
+.btn.small{min-height:38px;padding:8px 13px;font-size:14px}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.file{position:relative;overflow:hidden}
+.btn.file input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0}
+.primary-wide{flex:1 1 auto}
+
+/* tires */
+.sets{display:flex;flex-direction:column}
+.set{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.set:last-child{border-bottom:1px solid var(--line)}
+.set-pick{background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer;min-width:0;display:flex;flex-direction:column;gap:1px}
+.set-pick b{font-weight:600}
+.set-pick small{color:var(--muted);font-size:13px}
+.set.is-sel .set-pick b{color:var(--accent)}
+.set-pick:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+.big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.big b{font-family:var(--f-display);font-size:44px;font-weight:600;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
+.big span{color:var(--muted);font-size:14px}
+.kv{display:flex;flex-direction:column}
+.kvr{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:8px 0;border-top:1px solid var(--line)}
+.kvr>span:first-child{color:var(--muted);min-width:0}
+.kvr>span:last-child{font-variant-numeric:tabular-nums;font-weight:600;text-align:right;white-space:nowrap}
+.kvr small{color:var(--muted);font-weight:400}
+.pos{color:var(--good)} .neg{color:var(--signal)}
+details.how summary{cursor:pointer;font-family:var(--f-display);font-size:18px;font-weight:500;list-style-position:outside}
+details.how summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.formula{font-family:var(--f-mono);font-size:12.5px;line-height:1.6;background:var(--sunk);border-radius:10px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre;color:var(--ink)}
+
+/* stats */
+.chart{width:100%;height:auto;display:block}
+.chart .grid{stroke:var(--line);stroke-width:1;fill:none}
+.chart .tick{fill:var(--muted);font-size:10px;font-family:var(--f-body)}
+.chart .bar{fill:var(--accent);opacity:.5}
+.chart .bar.last{opacity:1}
+.chart .avg{stroke:var(--signal);stroke-width:1.5;stroke-dasharray:5 4;fill:none}
+.chart .avg-l{fill:var(--signal);font-size:10.5px;font-weight:600;font-family:var(--f-body)}
+.tbl{display:flex;flex-direction:column}
+.tr{display:grid;grid-template-columns:minmax(0,1fr) 72px 64px;gap:10px;padding:8px 0;border-top:1px solid var(--line);align-items:baseline}
+.tr>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tr>span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.tr.th{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;border-top:0;padding-top:0}
+.tr b{font-weight:600}
+textarea.dump{font-family:var(--f-mono);font-size:12px;width:100%;min-height:140px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px}
+
+/* empty */
+.empty{align-items:flex-start}
+.empty .h{font-size:22px}
+
+/* tab bar */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:max(6px,env(safe-area-inset-left,0px));padding-right:max(6px,env(safe-area-inset-right,0px))}
+.tabs-in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;padding:7px 2px 8px;color:var(--muted);text-decoration:none;font-size:11.5px;font-weight:500;min-height:56px}
+.tabs svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tabs a[aria-current="page"]{color:var(--accent);font-weight:600}
+.tabs a:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-radius:10px}
+.tabs .plus{width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center}
+.tabs .plus svg{width:20px;height:20px;stroke-width:2.2}
+.tabs a.tab-add[aria-current="page"] .plus{box-shadow:0 0 0 3px var(--accent-soft)}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:11px;font-weight:600;font-size:14px;max-width:calc(100% - 32px);box-shadow:0 6px 20px rgba(0,0,0,.18)}
+
+@media (max-width:370px){
+  .tile .v{font-size:26px}
+  .grid3{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <span class="car" id="carName">ГАЗ-21 «Волга»</span>
+      <span class="sub">бортжурнал расхода топлива</span>
+    </div>
+    <div class="odo" id="odo" aria-label="Последний пробег по одометру"></div>
+  </header>
+  <div id="note" class="note" hidden></div>
+  <main id="view" aria-live="polite"></main>
+</div>
+
+<nav class="tabs" aria-label="Разделы">
+  <div class="tabs-in">
+    <a href="#log" data-r="log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 10h7M9 13.5h7M9 17h4.5"/></svg>Журнал</a>
+    <a href="#stats" data-r="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20h17"/><path d="M6.5 20v-7M11.5 20V5.5M16.5 20v-10"/></svg>Итоги</a>
+    <a href="#add" data-r="add" class="tab-add"><span class="plus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Заправка</a>
+    <a href="#tires" data-r="tires"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3"/></svg>Шины</a>
+    <a href="#car" data-r="car"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16.5v-2.8l1.8-4.6A2 2 0 0 1 6.7 7.8h10.6a2 2 0 0 1 1.9 1.3l1.8 4.6v2.8z"/><circle cx="7.5" cy="16.8" r="1.8"/><circle cx="16.5" cy="16.8" r="1.8"/></svg>Машина</a>
+  </div>
+</nav>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<datalist id="dl-fuel"><option value="АИ-92"></option><option value="АИ-95"></option><option value="АИ-80"></option><option value="АИ-98"></option></datalist>
+<datalist id="dl-cur"><option value="₽"></option><option value="₸"></option><option value="Br"></option><option value="сом"></option><option value="$"></option><option value="€"></option></datalist>
+<datalist id="dl-st"></datalist>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- helpers ---------- */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NF = {};
+const nf = d => NF[d] || (NF[d] = new Intl.NumberFormat('ru-RU', {minimumFractionDigits:d, maximumFractionDigits:d}));
+const fmt = (x, d) => (x == null || !isFinite(x)) ? '—' : nf(d || 0).format(x);
+const num = v => { if (v == null) return NaN; if (typeof v === 'number') return v; const s = String(v).replace(/[\s ]/g,'').replace(',', '.'); return s === '' ? NaN : Number(s); };
+const fin = x => typeof x === 'number' && isFinite(x);
+const fmtIn = x => { const n = num(x); return isFinite(n) ? String(+n.toFixed(3)).replace('.', ',') : ''; };
+const fmtPct = x => !isFinite(x) ? '—' : (x >= 0 ? '+' : '−') + nf(2).format(Math.abs(x * 100)) + ' %';
+const MONTHS = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+const MONTHS_N = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+const MONTHS_S = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+const CONDS = [['city','Город'],['road','Трасса'],['mixed','Смешанно']];
+const condName = k => (CONDS.find(c => c[0] === k) || [null, 'Смешанно'])[1];
+function todayISO(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function fmtDate(iso){ if (!iso) return ''; const p = iso.split('-').map(Number); return p[2] + ' ' + MONTHS[p[1]-1] + ' ' + p[0]; }
+function shortDate(iso){ if (!iso) return ''; const p = iso.split('-').map(Number); return p[2] + ' ' + MONTHS[p[1]-1]; }
+function plural(n, one, few, many){ const a = Math.abs(n) % 100, b = a % 10; if (a > 10 && a < 20) return many; if (b > 1 && b < 5) return few; if (b === 1) return one; return many; }
+const ID_OK = /^[A-Za-z0-9_\-.~:@+]{1,200}$/;
+
+/* ---------- defaults ---------- */
+const DEF_CFG = {
+  car: 'ГАЗ-21 «Волга»', currency: '₽', rollover: 100000, fuel: 'АИ-92',
+  curb: 1460, rearShare: 48, people: 80, cargo: 0,
+  stock: { size: '6.70-15', type: 'bias', pressure: 1.7 },
+  calib: null, activeTire: 't-main'
+};
+const DEF_TIRE = { name: 'На УАЗовских дисках', size: '205/75 R16', type: 'radial', treadNew: 9, treadNow: 9, pressure: 2.5, created: 0 };
+
+/* ---------- state ---------- */
+const S = {
+  mode: 'loading', fills: new Map(), tires: new Map(), config: null,
+  ready: { fills: false, tires: false, config: false },
+  route: 'log', editId: null, tireEditId: null, A: null, lastMoney: null
+};
+let DB = null, DL = null;
+// The same code runs as a claude.ai artifact (window.claude present) and as a standalone web app on any hosting.
+const IS_ARTIFACT = !!(window.claude && typeof window.claude.use === 'function');
+const IS_INSTALLED = (function(){ try { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } })();
+const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function isoOf(ts){ const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+const installHint = () => IS_IOS
+  ? 'Чтобы журнал открывался как приложение, в Safari нажмите «Поделиться» → «На экран „Домой“».'
+  : 'Чтобы журнал открывался как приложение, в меню браузера выберите «Установить приложение» или «Добавить на главный экран».';
+
+function cfg(){ const c = S.config || {}; return Object.assign({}, DEF_CFG, c, { stock: Object.assign({}, DEF_CFG.stock, c.stock || {}) }); }
+function tiresList(){
+  const arr = Array.from(S.tires, ([id, t]) => Object.assign({ id }, t));
+  if (!arr.length) arr.push(Object.assign({ id: 't-main', _virtual: true }, DEF_TIRE));
+  return arr.sort((a, b) => (a.created || 0) - (b.created || 0));
+}
+function tireById(id){ return id ? (tiresList().find(t => t.id === id) || null) : null; }
+function activeTire(){ const c = cfg(), l = tiresList(); return l.find(t => t.id === c.activeTire) || l[0]; }
+
+/* ---------- tire physics ---------- */
+function parseSize(s){
+  const t = String(s || '').toUpperCase().replace(/,/g, '.').replace(/\s+/g, '');
+  let m = t.match(/^(?:P|LT)?(\d{3})\/(\d{2,3})(?:ZR|R|-|D|B)?(\d{2}(?:\.\d)?)/);
+  if (m) return { W: +m[1], AR: +m[2] / 100, rim: +m[3], kind: 'metric' };
+  m = t.match(/^(\d{1,2}\.\d{1,2})(?:-R|-|X|Х|×|R)(\d{2})/);
+  if (m) return { W: +m[1] * 25.4, AR: 0.96, rim: +m[2], kind: 'inch' };
+  return null;
+}
+// Free diameter from size, minus tread wear; vertical stiffness grows with pressure and size;
+// rolling radius of a radial tyre ~ R0 - deflection/3 (steel belt barely stretches), bias ~ R0 - deflection/2.
+function tireGeom(t, st){
+  const p = parseSize(t && t.size); if (!p) return null;
+  const P = num(st.pressure); if (!(P > 0.3 && P < 10)) return null;
+  const D0new = p.rim * 25.4 + 2 * p.W * p.AR;
+  const tn = num(st.treadNew), tc = num(st.treadNow);
+  const wear = (isFinite(tn) && isFinite(tc)) ? Math.max(0, Math.min(tn - tc, 20)) : 0;
+  const D0 = D0new - 2 * wear, R0 = D0 / 2;
+  const K = 0.0025 * (P * 100) * Math.sqrt(p.W * D0new) + 30;
+  const kg = num(st.loadKg); const F = (isFinite(kg) && kg > 0 ? kg : 0) * 9.81;
+  const defl = Math.min(F / K, R0 * 0.25);
+  const share = t.type === 'bias' ? 0.5 : 1 / 3;
+  const Rst = R0 - defl, Rr = R0 - defl * share, C = 2 * Math.PI * Rr;
+  return { p, W: p.W, D0new, D0, R0, wear, K, F, defl, Rst, Rr, C };
+}
+function rearLoad(c, people, cargo){
+  const pp = people == null ? num(c.people) : num(people), cg = cargo == null ? num(c.cargo) : num(cargo);
+  const curb = num(c.curb), share = num(c.rearShare);
+  return ((isFinite(curb) ? curb : 0) * (isFinite(share) ? share : 48) / 100 + (isFinite(pp) ? pp : 0) * 0.5 + (isFinite(cg) ? cg : 0)) / 2;
+}
+function stockGeom(c){ return tireGeom({ size: c.stock.size, type: c.stock.type }, { pressure: c.stock.pressure, treadNew: 0, treadNow: 0, loadKg: rearLoad(c, 75, 0) }); }
+function odoCirc(c){ if (c.calib && num(c.calib.codo) > 0) return num(c.calib.codo); const g = stockGeom(c); return g ? g.C : null; }
+function stateOf(t, e, c){
+  return {
+    pressure: (e && e.tp != null && isFinite(num(e.tp))) ? num(e.tp) : num(t.pressure),
+    treadNew: num(t.treadNew),
+    treadNow: (e && e.tt != null && isFinite(num(e.tt))) ? num(e.tt) : num(t.treadNow),
+    loadKg: (e && e.load != null && isFinite(num(e.load))) ? num(e.load) : rearLoad(c)
+  };
+}
+function kFor(e, c, codo){
+  const t = tireById(e.tire) || activeTire();
+  if (!t || !codo) return 1;
+  const g = tireGeom(t, stateOf(t, e, c));
+  return g ? g.C / codo : 1;
+}
+
+/* ---------- consumption math ---------- */
+function compute(){
+  const c = cfg(), codo = odoCirc(c);
+  const roll = num(c.rollover) > 0 ? num(c.rollover) : 0;
+  const list = Array.from(S.fills, ([id, f]) => Object.assign({ id }, f)).filter(f => typeof f.date === 'string' && isFinite(num(f.odo)));
+  list.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : ((a.created || 0) - (b.created || 0)));
+  let off = 0, prev = null;
+  for (const e of list){
+    e.odoN = num(e.odo); e.litN = num(e.liters);
+    const tot = num(e.total), pr = num(e.price);
+    e.totN = isFinite(tot) ? tot : (isFinite(pr) && isFinite(e.litN) ? pr * e.litN : NaN);
+    e.bad = false; e.rolled = false;
+    if (prev && e.odoN + off < prev.cont){
+      if (roll && prev.cont - (e.odoN + off) > roll / 2){ off += roll; e.rolled = true; }
+      else e.bad = true;
+    }
+    e.cont = e.odoN + off;
+    e.k = kFor(e, c, codo);
+    if (!e.bad) prev = e;
+  }
+  const segs = []; let lastFull = -1;
+  for (let i = 0; i < list.length; i++){
+    const e = list[i]; e.seg = null; e.segBroken = false;
+    if (!e.full) continue;
+    if (lastFull >= 0){
+      const s = list[lastFull];
+      let ok = !e.bad, L = 0, cost = 0, costOk = true;
+      for (let j = lastFull + 1; j <= i; j++){
+        const x = list[j];
+        if (x.missed || x.bad) ok = false;
+        if (isFinite(x.litN)) L += x.litN; else ok = false;
+        if (isFinite(x.totN)) cost += x.totN; else costOk = false;
+      }
+      const dist = e.cont - s.cont;
+      if (ok && dist > 0 && L > 0){
+        const k = (s.k + e.k) / 2, real = dist * k;
+        e.seg = { from: s, to: e, dist, real, L, cost: costOk ? cost : NaN, odo100: L / dist * 100, real100: L / real * 100, k, cond: e.cond || 'mixed', station: s.station || '' };
+        e.seg.odd = e.seg.real100 < 4 || e.seg.real100 > 40;
+        segs.push(e.seg);
+      } else e.segBroken = true;
+    }
+    if (!e.bad) lastFull = i;
+  }
+  const A = { list, segs, codo, c };
+  const good = segs.filter(s => !s.odd);
+  const sL = good.reduce((a, s) => a + s.L, 0), sD = good.reduce((a, s) => a + s.dist, 0), sR = good.reduce((a, s) => a + s.real, 0);
+  A.avgReal = sR > 0 ? sL / sR * 100 : NaN; A.avgOdo = sD > 0 ? sL / sD * 100 : NaN;
+  const cs = good.filter(s => isFinite(s.cost));
+  const cR = cs.reduce((a, s) => a + s.real, 0);
+  A.costKm = cR > 0 ? cs.reduce((a, s) => a + s.cost, 0) / cR : NaN;
+  A.last = segs[segs.length - 1] || null;
+  const ym = todayISO().slice(0, 7);
+  const mList = list.filter(e => e.date.slice(0, 7) === ym);
+  A.monthMoney = mList.reduce((a, e) => a + (isFinite(e.totN) ? e.totN : 0), 0);
+  A.monthL = mList.reduce((a, e) => a + (isFinite(e.litN) ? e.litN : 0), 0);
+  A.totalL = list.reduce((a, e) => a + (isFinite(e.litN) ? e.litN : 0), 0);
+  A.totalMoney = list.reduce((a, e) => a + (isFinite(e.totN) ? e.totN : 0), 0);
+  let odoSpan = 0, realSpan = 0, pg = null;
+  for (const e of list){ if (e.bad) continue; if (pg){ const dd = e.cont - pg.cont; if (dd > 0){ odoSpan += dd; realSpan += dd * (e.k + pg.k) / 2; } } pg = e; }
+  A.odoSpan = odoSpan; A.realSpan = realSpan;
+  A.lastGood = pg;
+  A.examples = list.some(e => e.example);
+  return A;
+}
+
+/* ---------- storage ---------- */
+const LS_KEY = 'volga-log-v1';
+const Local = {
+  load(){ try { const raw = localStorage.getItem(LS_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } },
+  save(){ try { localStorage.setItem(LS_KEY, JSON.stringify({ fills: Object.fromEntries(S.fills), tires: Object.fromEntries(S.tires), config: S.config })); return true; } catch (e) { return false; } }
+};
+function clean(o){ return JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'number' && !isFinite(v)) ? null : v)); }
+function newId(){
+  if (S.mode === 'db'){ try { return DB.collection('fills').doc().id; } catch (e) {} }
+  return 'id' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+const chains = {};
+function serial(key, fn){ const p = (chains[key] || Promise.resolve()).catch(() => {}).then(fn); chains[key] = p; return p; }
+function writeFail(e){
+  const code = e && e.code;
+  if (code === 'quota_exceeded') toast('Хранилище заполнено. Удалите старые записи или сохраните копию.');
+  else if (code === 'invalid_argument') toast('Не получилось сохранить: у этой страницы нет прав на запись.');
+  else toast('Не получилось сохранить. Проверьте интернет и повторите.');
+}
+function put(coll, id, data){
+  data = clean(data);
+  return serial(coll + '/' + id, async () => {
+    if (S.mode === 'db') await DB.collection(coll).doc(id).set(data);
+    else { (coll === 'fills' ? S.fills : S.tires).set(id, data); if (!Local.save()) toast('Браузер не даёт сохранять данные на этом устройстве.'); onData(); }
+  });
+}
+function del(coll, id){
+  return serial(coll + '/' + id, async () => {
+    if (S.mode === 'db') await DB.collection(coll).doc(id).delete();
+    else { (coll === 'fills' ? S.fills : S.tires).delete(id); Local.save(); onData(); }
+  });
+}
+function putConfig(patch){
+  return serial('config', async () => {
+    const next = clean(Object.assign({}, cfg(), patch));
+    if (S.mode === 'db') await DB.doc('config/main').set(next);
+    else { S.config = next; Local.save(); onData(); }
+  });
+}
+async function ensureTire(t){
+  if (t && t._virtual){
+    const data = Object.assign({}, t); delete data.id; delete data._virtual; data.created = Date.now();
+    await put('tires', t.id, data);
+    if (!S.config || !S.config.activeTire) await putConfig({ activeTire: t.id });
+  }
+}
+
+/* ---------- ui helpers ---------- */
+let toastT = null;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2800); }
+function setNote(html, kind){
+  const n = $('#note');
+  if (!html){ n.hidden = true; n.innerHTML = ''; n.dataset.kind = ''; return; }
+  n.className = 'note' + (kind === 'warn' || kind === 'wait' || kind === 'backup' ? ' warn' : ''); n.dataset.kind = kind || ''; n.innerHTML = html; n.hidden = false;
+}
+function armed(btn, fn, label){
+  // two-step confirm without dialogs
+  btn.addEventListener('click', () => {
+    if (btn.classList.contains('armed')){ btn.classList.remove('armed'); fn(); return; }
+    const orig = btn.textContent; btn.classList.add('armed'); btn.textContent = label || 'Точно удалить?';
+    setTimeout(() => { if (btn.isConnected && btn.classList.contains('armed')){ btn.classList.remove('armed'); btn.textContent = orig; } }, 4000);
+  });
+}
+function segRadios(name, opts, val, legend){
+  return '<fieldset class="seg"><legend>' + esc(legend) + '</legend><div class="seg-row">' +
+    opts.map(o => '<label><input type="radio" name="' + name + '" id="' + name + '-' + o[0] + '" value="' + o[0] + '"' + (o[0] === val ? ' checked' : '') + '><span>' + esc(o[1]) + '</span></label>').join('') +
+    '</div></fieldset>';
+}
+const kv = (l, v) => '<div class="kvr"><span>' + l + '</span><span>' + v + '</span></div>';
+function editingNow(){ const a = document.activeElement; return !!(a && $('#view').contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)); }
+
+/* ---------- header ---------- */
+function renderHeader(){
+  const c = cfg(), A = S.A;
+  $('#carName').textContent = c.car || DEF_CFG.car;
+  const roll = num(c.rollover) >= 10 ? num(c.rollover) : 100000;
+  const digits = Math.max(5, String(Math.floor(roll - 1)).length);
+  const last = A && A.lastGood;
+  const v = last ? last.odoN : 0;
+  const ip = Math.floor(v) % Math.pow(10, digits), tenth = Math.floor(Math.round(v * 10) % 10);
+  const s = String(ip).padStart(digits, '0');
+  $('#odo').innerHTML = '<div class="drums' + (last ? '' : ' dim') + '">' + s.split('').map(d => '<span class="drum">' + d + '</span>').join('') + '<span class="drum t">' + tenth + '</span></div><span class="odo-l">' + (last ? 'км по одометру · ' + esc(shortDate(last.date)) : 'км по одометру') + '</span>';
+}
+
+/* ---------- views: journal ---------- */
+function emptyHTML(){
+  return '<section class="panel empty"><div class="lbl">Журнал пуст</div><h1 class="h">Запишите первую заправку</h1>' +
+    '<p class="lead">Нужны пробег по одометру и сколько литров залили. Расход появится после второй заправки до полного бака: столько бензина машина сожгла на этом участке.</p>' +
+    '<a class="btn primary" href="#add">Записать заправку</a>' +
+    (!IS_ARTIFACT && !IS_INSTALLED ? '<p class="hint">' + installHint() + '</p>' : '') + '</section>';
+}
+function tilesHTML(A, c){
+  const cur = esc(c.currency), mName = MONTHS_N[new Date().getMonth()];
+  const t1 = A.segs.length ? '<div class="v acc">' + fmt(A.avgReal, 1) + '<span class="u">л/100 км</span></div><div class="s">по одометру ' + fmt(A.avgOdo, 1) + '</div>'
+    : '<div class="v dim">—</div><div class="s">после двух полных баков</div>';
+  const t2 = A.last ? '<div class="v">' + fmt(A.last.real100, 1) + '<span class="u">л/100</span></div><div class="s">' + fmt(A.last.real, 0) + ' км с ' + esc(shortDate(A.last.from.date)) + '</div>'
+    : '<div class="v dim">—</div><div class="s">ещё нет замера</div>';
+  const t3 = isFinite(A.costKm) ? '<div class="v">' + fmt(A.costKm, 2) + '<span class="u">' + cur + '/км</span></div><div class="s">только топливо</div>'
+    : '<div class="v dim">—</div><div class="s">укажите цены</div>';
+  const t4 = '<div class="v">' + fmt(A.monthMoney, 0) + '<span class="u">' + cur + '</span></div><div class="s">' + fmt(A.monthL, 0) + ' л за ' + mName + '</div>';
+  return '<section class="panel tiles" aria-label="Сводка">' +
+    '<div class="tile"><div class="lbl">Средний расход</div>' + t1 + '</div>' +
+    '<div class="tile"><div class="lbl">Последний замер</div>' + t2 + '</div>' +
+    '<div class="tile"><div class="lbl">Километр стоит</div>' + t3 + '</div>' +
+    '<div class="tile"><div class="lbl">' + mName[0].toUpperCase() + mName.slice(1) + '</div>' + t4 + '</div></section>';
+}
+function rowHTML(e, c){
+  const p = e.date.split('-').map(Number), curY = new Date().getFullYear();
+  const chips = [];
+  if (!e.full) chips.push('<span class="chip">неполный бак</span>');
+  if (e.missed) chips.push('<span class="chip warn">после пропуска</span>');
+  if (e.bad) chips.push('<span class="chip bad">пробег меньше прошлого</span>');
+  if (e.rolled) chips.push('<span class="chip">счётчик обнулился</span>');
+  if (e.seg && e.seg.odd) chips.push('<span class="chip warn">проверьте цифры</span>');
+  if (e.example) chips.push('<span class="chip ex">пример</span>');
+  let res;
+  if (e.seg) res = '<b>' + fmt(e.seg.real100, 1) + '</b><small>л/100 · одом. ' + fmt(e.seg.odo100, 1) + '</small>';
+  else if (!e.full) res = '<small>войдёт в следующий замер</small>';
+  else if (e.segBroken) res = '<small>без замера</small>';
+  else res = '<small>точка отсчёта</small>';
+  const money = isFinite(e.totN) ? ' · ' + fmt(e.totN, 0) + ' ' + esc(c.currency) : '';
+  return '<button class="row" type="button" data-edit="' + esc(e.id) + '" aria-label="Изменить заправку ' + p[2] + ' ' + MONTHS[p[1]-1] + '">' +
+    '<span class="d"><b>' + p[2] + '</b><small>' + MONTHS[p[1]-1] + (p[0] !== curY ? ' ' + String(p[0]).slice(2) : '') + '</small></span>' +
+    '<span class="mid"><span class="o">' + fmt(e.odoN, e.odoN % 1 ? 1 : 0) + ' км</span><span class="m">' + fmt(e.litN, 1) + ' л' + money + (e.station ? ' · ' + esc(e.station) : '') + '</span>' +
+    (chips.length ? '<span class="chips">' + chips.join('') + '</span>' : '') + '</span>' +
+    '<span class="res">' + res + '</span></button>';
+}
+function renderLog(){
+  const A = S.A, c = cfg(), v = $('#view');
+  if (!A.list.length){
+    if (S.mode === 'loading' || (S.mode === 'db' && !S.ready.fills)) { v.innerHTML = '<section class="panel"><p class="muted">Открываю журнал…</p></section>'; return; }
+    v.innerHTML = emptyHTML(); return;
+  }
+  let h = '';
+  if (A.examples) h += '<div class="note"><p><b>Сейчас в журнале примеры</b>, чтобы было видно, как всё считается. Когда запишете свою заправку, примеры можно убрать.</p><button class="btn ghost small" id="ex-del" type="button">Удалить примеры</button></div>';
+  h += tilesHTML(A, c);
+  h += '<section class="panel list"><div class="list-h"><h2 class="h2">Заправки</h2><span class="muted small">' + A.list.length + ' ' + plural(A.list.length, 'запись', 'записи', 'записей') + '</span></div><div class="rows">' +
+    A.list.slice().reverse().map(e => rowHTML(e, c)).join('') + '</div></section>';
+  v.innerHTML = h;
+  $$('[data-edit]', v).forEach(b => b.addEventListener('click', () => { S.editId = b.dataset.edit; location.hash = '#add'; }));
+  const ex = $('#ex-del'); if (ex) ex.addEventListener('click', deleteExamples);
+}
+async function deleteExamples(){
+  const ids = Array.from(S.fills).filter(([, f]) => f.example).map(([id]) => id);
+  try { for (const id of ids) await del('fills', id); toast('Примеры удалены'); } catch (e) { writeFail(e); }
+}
+
+/* ---------- views: stats ---------- */
+function niceTop(max){
+  if (!(max > 0)) return { top: 1, step: 0.25 };
+  const mag = Math.pow(10, Math.floor(Math.log10(max)));
+  const step = [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10].map(m => m * mag).find(s => Math.ceil(max / s) <= 5);
+  return { top: Math.ceil(max / step) * step, step };
+}
+function barChart(o){
+  const W = 340, H = 196, pl = 40, pr = 8, pt = 16, pb = 26, n = o.values.length;
+  if (!n) return '';
+  const max = Math.max.apply(null, o.values.concat([o.avg || 0]));
+  const ns = niceTop(max * 1.05), top = ns.top, step = ns.step;
+  const iw = W - pl - pr, ih = H - pt - pb, bw = iw / n, barW = Math.min(26, bw * 0.64);
+  const y = v => pt + ih - (v / top) * ih;
+  let g = '';
+  const sd = step < 1 ? 1 : 0;
+  for (let v = 0; v <= top + 1e-9; v += step){
+    g += '<line class="grid" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>';
+    g += '<text class="tick" x="' + (pl - 6) + '" y="' + (y(v) + 3.5).toFixed(1) + '" text-anchor="end">' + fmt(v, sd) + '</text>';
+  }
+  o.values.forEach((v, i) => {
+    const x = pl + bw * i + (bw - barW) / 2, yy = y(v);
+    g += '<rect class="bar' + (i === n - 1 ? ' last' : '') + '" x="' + x.toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(0, pt + ih - yy).toFixed(1) + '" rx="3"><title>' + esc(o.labels[i]) + ': ' + fmt(v, o.dec) + ' ' + esc(o.unit) + '</title></rect>';
+  });
+  const every = Math.max(1, Math.ceil(n / 5));
+  o.labels.forEach((l, i) => {
+    const show = i === n - 1 || (i % every === 0 && (n - 1 - i) >= every * 0.6);
+    if (show) g += '<text class="tick" x="' + (pl + bw * i + bw / 2).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(l) + '</text>';
+  });
+  if (o.avg){
+    const ya = y(o.avg).toFixed(1);
+    g += '<line class="avg" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + ya + '" y2="' + ya + '"/>';
+    g += '<text class="avg-l" x="' + (W - pr) + '" y="' + (y(o.avg) - 5).toFixed(1) + '" text-anchor="end">среднее ' + fmt(o.avg, o.dec) + '</text>';
+  }
+  return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.aria) + '">' + g + '</svg>';
+}
+function groupAvg(segs, keyFn){
+  const m = new Map();
+  segs.filter(s => !s.odd).forEach(s => { const k = keyFn(s); const g = m.get(k) || { L: 0, real: 0, n: 0 }; g.L += s.L; g.real += s.real; g.n++; m.set(k, g); });
+  return Array.from(m, ([k, g]) => ({ k, avg: g.real > 0 ? g.L / g.real * 100 : NaN, n: g.n, km: g.real }));
+}
+function renderStats(){
+  const A = S.A, c = cfg(), v = $('#view'), cur = c.currency;
+  if (!A.list.length){ v.innerHTML = (S.mode === 'db' && !S.ready.fills) ? '<section class="panel"><p class="muted">Открываю журнал…</p></section>' : emptyHTML(); return; }
+  const segs = A.segs.filter(s => !s.odd).slice(-16);
+  const ch1 = segs.length ? barChart({ values: segs.map(s => s.real100), labels: segs.map(s => shortDate(s.to.date)), avg: A.avgReal, unit: 'л/100 км', dec: 1, aria: 'Расход по замерам' })
+    : '<p class="muted">Появится после второй заправки до полного бака.</p>';
+  const mm = new Map();
+  A.list.forEach(e => { const k = e.date.slice(0, 7); const g = mm.get(k) || { money: 0, L: 0 }; if (isFinite(e.totN)) g.money += e.totN; if (isFinite(e.litN)) g.L += e.litN; mm.set(k, g); });
+  const months = Array.from(mm, ([k, g]) => Object.assign({ k }, g)).sort((a, b) => a.k < b.k ? -1 : 1).slice(-12);
+  const ch2 = months.some(m => m.money > 0) ? barChart({ values: months.map(m => m.money), labels: months.map(m => MONTHS_S[+m.k.slice(5, 7) - 1]), unit: cur, dec: 0, aria: 'Траты на топливо по месяцам' })
+    : '<p class="muted">Укажите цену или сумму при заправке, и здесь появятся траты.</p>';
+  const byCond = groupAvg(A.segs, s => s.cond);
+  const condRows = CONDS.map(([k, name]) => { const g = byCond.find(x => x.k === k); return g ? '<div class="tr"><span>' + name + '</span><span><b>' + fmt(g.avg, 1) + '</b></span><span>' + fmt(g.km, 0) + '</span></div>' : ''; }).join('');
+  const bySt = groupAvg(A.segs, s => s.station || 'не указана').sort((a, b) => b.n - a.n);
+  const stRows = bySt.map(g => '<div class="tr"><span>' + esc(g.k) + '</span><span><b>' + fmt(g.avg, 1) + '</b></span><span>' + g.n + '</span></div>').join('');
+  v.innerHTML =
+    '<section class="panel"><div class="lbl">Реальный расход, л/100 км</div><h1 class="h">Расход по замерам</h1>' + ch1 +
+    '<p class="hint">Каждый столбик — участок от полного бака до полного, пересчитанный на реальный пробег с учётом шин.</p></section>' +
+    '<section class="panel"><h2 class="h2">Как ездили</h2>' + (condRows ? '<div class="tbl"><div class="tr th"><span>Условия</span><span>л/100</span><span>км</span></div>' + condRows + '</div>' : '<p class="muted">Пока нет замеров.</p>') + '</section>' +
+    '<section class="panel"><h2 class="h2">Чей бензин</h2><p class="hint">Расход на участке считается по АЗС, где залили полный бак в его начале: этот бензин и сгорел.</p>' + (stRows ? '<div class="tbl"><div class="tr th"><span>АЗС</span><span>л/100</span><span>замеров</span></div>' + stRows + '</div>' : '<p class="muted">Пока нет замеров.</p>') + '</section>' +
+    '<section class="panel"><h2 class="h2">Траты по месяцам, ' + esc(cur) + '</h2>' + ch2 + '</section>' +
+    '<section class="panel"><h2 class="h2">За всё время</h2><div class="kv">' +
+      kv('Заправок', String(A.list.length)) +
+      kv('Залито', fmt(A.totalL, 0) + ' л') +
+      kv('Потрачено', fmt(A.totalMoney, 0) + ' ' + esc(cur)) +
+      kv('Пробег по одометру', fmt(A.odoSpan, 0) + ' км') +
+      kv('Реальный пробег', fmt(A.realSpan, 0) + ' км <small>(' + fmtPct(A.odoSpan > 0 ? A.realSpan / A.odoSpan - 1 : NaN) + ')</small>') +
+    '</div></section>';
+}
+
+/* ---------- views: add / edit fill ---------- */
+function renderAdd(){
+  const c = cfg(), A = S.A, v = $('#view');
+  const stored = S.editId ? S.fills.get(S.editId) : null;
+  if (S.editId && !stored) S.editId = null;
+  const e = stored ? Object.assign({ id: S.editId }, stored) : null;
+  const t = e ? (tireById(e.tire) || activeTire()) : activeTire();
+  const stations = Array.from(new Set(A.list.slice().reverse().map(x => x.station).filter(Boolean))).slice(0, 12);
+  $('#dl-st').innerHTML = stations.map(s => '<option value="' + esc(s) + '"></option>').join('');
+  S.lastMoney = null;
+  v.innerHTML =
+  '<section class="panel"><h1 class="h">' + (e ? 'Изменить заправку' : 'Новая заправка') + '</h1>' +
+  '<form id="fillForm" class="form" novalidate>' +
+    '<div class="grid2">' +
+      '<label class="fld"><span>Дата</span><input id="f-date" type="date" value="' + esc(e ? e.date : todayISO()) + '"></label>' +
+      '<label class="fld"><span>Пробег по одометру, км</span><input id="f-odo" inputmode="decimal" autocomplete="off" value="' + esc(e ? fmtIn(e.odo) : '') + '"></label>' +
+    '</div>' +
+    '<p class="hint" id="h-odo"></p>' +
+    '<div class="grid3">' +
+      '<label class="fld"><span>Литры</span><input id="f-lit" inputmode="decimal" autocomplete="off" value="' + esc(e ? fmtIn(e.liters) : '') + '"></label>' +
+      '<label class="fld"><span>Цена за литр</span><input id="f-price" inputmode="decimal" autocomplete="off" value="' + esc(e ? fmtIn(e.price) : '') + '"></label>' +
+      '<label class="fld"><span>Сумма, ' + esc(c.currency) + '</span><input id="f-total" inputmode="decimal" autocomplete="off" value="' + esc(e ? fmtIn(e.total) : '') + '"></label>' +
+    '</div>' +
+    '<div class="checks">' +
+      '<label class="chk"><input type="checkbox" id="f-full"' + (!e || e.full ? ' checked' : '') + '><span><b>Залил до полного бака</b><small>Расход считается от полного бака до полного. Неполные заливки прибавятся к следующему замеру.</small></span></label>' +
+      '<label class="chk"><input type="checkbox" id="f-missed"' + (e && e.missed ? ' checked' : '') + '><span><b>Перед этим была незаписанная заправка</b><small>Этот участок не попадёт в расход, чтобы не исказить цифры.</small></span></label>' +
+    '</div>' +
+    segRadios('f-cond', CONDS, e ? (e.cond || 'mixed') : 'mixed', 'Как ездили с прошлой заправки') +
+    '<div class="grid2">' +
+      '<label class="fld"><span>Топливо</span><input id="f-fuel" list="dl-fuel" autocomplete="off" value="' + esc(e ? (e.fuel || '') : c.fuel) + '"></label>' +
+      '<label class="fld"><span>АЗС</span><input id="f-st" list="dl-st" autocomplete="off" value="' + esc(e ? (e.station || '') : (stations[0] || '')) + '"></label>' +
+    '</div>' +
+    '<div class="grid2">' +
+      '<label class="fld"><span>Давление в шинах, бар</span><input id="f-p" inputmode="decimal" autocomplete="off" value="' + esc(fmtIn(e && e.tp != null ? e.tp : t.pressure)) + '"></label>' +
+      '<label class="fld"><span>Протектор сейчас, мм</span><input id="f-tt" inputmode="decimal" autocomplete="off" value="' + esc(fmtIn(e && e.tt != null ? e.tt : t.treadNow)) + '"></label>' +
+    '</div>' +
+    '<p class="hint" id="h-tire"></p>' +
+    '<label class="fld"><span>Заметка</span><input id="f-note" autocomplete="off" value="' + esc(e ? (e.note || '') : '') + '"></label>' +
+    '<p class="err" id="f-err" hidden></p>' +
+    '<div class="actions"><button type="submit" class="btn primary primary-wide">Сохранить</button>' +
+      (e ? '<button type="button" class="btn ghost" id="f-cancel">Отмена</button><button type="button" class="btn danger" id="f-del">Удалить</button>' : '') +
+    '</div>' +
+  '</form></section>';
+  const f = $('#fillForm');
+  const setv = (id, x, d) => { $(id).value = isFinite(x) ? String(+x.toFixed(d)).replace('.', ',') : ''; };
+  $('#f-lit').addEventListener('input', () => {
+    const l = num($('#f-lit').value), p = num($('#f-price').value), tt = num($('#f-total').value);
+    if (!(l > 0)) return;
+    if (S.lastMoney === 'total' && tt > 0) setv('#f-price', tt / l, 2);
+    else if (p > 0) setv('#f-total', l * p, 2);
+    else if (tt > 0) setv('#f-price', tt / l, 2);
+  });
+  $('#f-price').addEventListener('input', () => { S.lastMoney = 'price'; const l = num($('#f-lit').value), p = num($('#f-price').value); if (l > 0 && p > 0) setv('#f-total', l * p, 2); });
+  $('#f-total').addEventListener('input', () => { S.lastMoney = 'total'; const l = num($('#f-lit').value), tt = num($('#f-total').value); if (l > 0 && tt > 0) setv('#f-price', tt / l, 2); });
+  ['#f-p', '#f-tt', '#f-date'].forEach(id => $(id).addEventListener('input', refreshAdd));
+  ['#f-p', '#f-tt', '#f-st', '#f-fuel'].forEach(id => $(id).addEventListener('input', () => { $(id).dataset.touched = '1'; }));
+  f.addEventListener('submit', ev => { ev.preventDefault(); saveFill(e, t); });
+  if (e){
+    $('#f-cancel').addEventListener('click', () => { location.hash = '#log'; });
+    armed($('#f-del'), async () => { try { await del('fills', e.id); toast('Заправка удалена'); location.hash = '#log'; } catch (err) { writeFail(err); } });
+  }
+  refreshAdd();
+}
+function neighbours(date, created, exceptId){
+  const l = S.A.list.filter(x => x.id !== exceptId);
+  let prev = null, next = null;
+  for (const x of l){ const before = x.date < date || (x.date === date && (x.created || 0) <= created); if (before) prev = x; else if (!next) next = x; }
+  return { prev, next };
+}
+function refreshAdd(){
+  const h = $('#h-odo'); if (!h) return;
+  const c = cfg(), stored = S.editId ? S.fills.get(S.editId) : null;
+  const date = $('#f-date').value || todayISO();
+  const nb = neighbours(date, stored ? (stored.created || 0) : Date.now(), S.editId);
+  h.textContent = nb.prev ? 'Прошлая запись: ' + fmt(nb.prev.odoN, nb.prev.odoN % 1 ? 1 : 0) + ' км, ' + fmtDate(nb.prev.date) + '.' : 'Первая запись станет точкой отсчёта.';
+  if (!$('#f-odo').value) $('#f-odo').placeholder = nb.prev ? fmtIn(nb.prev.odoN) : 'например, 48210';
+  const t = (stored && tireById(stored.tire)) || activeTire();
+  if (!stored){
+    // data may arrive after the form was drawn: fill untouched defaults from the latest records
+    const stations = Array.from(new Set(S.A.list.slice().reverse().map(x => x.station).filter(Boolean))).slice(0, 12);
+    $('#dl-st').innerHTML = stations.map(s => '<option value="' + esc(s) + '"></option>').join('');
+    const st = $('#f-st'), fu = $('#f-fuel'), fp = $('#f-p'), ft = $('#f-tt');
+    if (!st.dataset.touched && !st.value && stations[0]) st.value = stations[0];
+    if (!fu.dataset.touched) fu.value = c.fuel || '';
+    if (!fp.dataset.touched && document.activeElement !== fp) fp.value = fmtIn(t.pressure);
+    if (!ft.dataset.touched && document.activeElement !== ft) ft.value = fmtIn(t.treadNow);
+  }
+  const g = tireGeom(t, { pressure: num($('#f-p').value), treadNew: t.treadNew, treadNow: num($('#f-tt').value), loadKg: stored && stored.load != null ? stored.load : rearLoad(c) });
+  const codo = odoCirc(c);
+  $('#h-tire').innerHTML = 'Шины: «' + esc(t.name || t.size) + '», ' + esc(t.size) + (g && codo ? ' · поправка пробега <b>×' + fmt(g.C / codo, 3) + '</b>' : ' · проверьте давление');
+}
+async function saveFill(e, t){
+  const c = cfg(), errEl = $('#f-err');
+  const showErr = m => { errEl.textContent = m; errEl.hidden = false; };
+  errEl.hidden = true;
+  const date = $('#f-date').value, odo = num($('#f-odo').value), lit = num($('#f-lit').value);
+  const price = num($('#f-price').value), total0 = num($('#f-total').value);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return showErr('Укажите дату заправки.');
+  if (!(odo >= 0)) return showErr('Укажите пробег по одометру: цифры со счётчика на спидометре.');
+  if (!(lit > 0)) return showErr('Укажите, сколько литров залили.');
+  if (lit > 200) return showErr('Больше 200 литров за раз? Проверьте цифры: бак у ГАЗ-21 на 60 литров.');
+  const roll = num(c.rollover) > 0 ? num(c.rollover) : 0;
+  const created = e ? (e.created || Date.now()) : Date.now();
+  const nb = neighbours(date, created, e ? e.id : null);
+  if (nb.prev && !nb.prev.bad && odo < nb.prev.odoN && !(roll && nb.prev.odoN - odo > roll / 2))
+    return showErr('Пробег меньше, чем в прошлой записи (' + fmt(nb.prev.odoN, 0) + ' км, ' + fmtDate(nb.prev.date) + '). Проверьте цифры или дату.');
+  if (nb.next && !nb.next.bad && odo > nb.next.odoN && !(roll && odo - nb.next.odoN > roll / 2))
+    return showErr('Пробег больше, чем в следующей записи (' + fmt(nb.next.odoN, 0) + ' км, ' + fmtDate(nb.next.date) + '). Проверьте цифры или дату.');
+  const tp = num($('#f-p').value), tt = num($('#f-tt').value);
+  const cond = ($('input[name="f-cond"]:checked') || {}).value || 'mixed';
+  const data = {
+    date, odo, liters: lit,
+    price: isFinite(price) ? price : null,
+    total: isFinite(total0) ? total0 : (isFinite(price) ? Math.round(lit * price * 100) / 100 : null),
+    full: $('#f-full').checked, missed: $('#f-missed').checked, cond,
+    fuel: $('#f-fuel').value.trim().slice(0, 40), station: $('#f-st').value.trim().slice(0, 60), note: $('#f-note').value.trim().slice(0, 300),
+    tire: t.id, tp: isFinite(tp) ? tp : null, tt: isFinite(tt) ? tt : null,
+    load: e && e.load != null ? e.load : Math.round(rearLoad(c)),
+    created, updated: Date.now()
+  };
+  if (e && e.example) data.example = true;
+  const btn = $('#fillForm button[type=submit]'); btn.disabled = true;
+  try {
+    await ensureTire(t);
+    await put('fills', e ? e.id : newId(), data);
+    if (!e && ((isFinite(tp) && tp !== num(t.pressure)) || (isFinite(tt) && tt !== num(t.treadNow)))){
+      const stored = S.tires.get(t.id) || Object.assign({}, DEF_TIRE, { created: Date.now() });
+      await put('tires', t.id, Object.assign({}, stored, isFinite(tp) ? { pressure: tp } : {}, isFinite(tt) ? { treadNow: tt } : {}));
+    }
+    toast(e ? 'Изменения сохранены' : 'Заправка записана');
+    S.editId = null; location.hash = '#log';
+  } catch (err) { btn.disabled = false; writeFail(err); }
+}
+
+/* ---------- views: tires ---------- */
+let tireTimer = null;
+function tireDraft(){
+  const typeEl = $('input[name="t-type"]:checked');
+  return { name: $('#t-name').value.trim().slice(0, 60), size: $('#t-size').value.trim().slice(0, 30), type: typeEl ? typeEl.value : 'radial',
+    treadNew: num($('#t-tn').value), treadNow: num($('#t-tc').value), pressure: num($('#t-p').value) };
+}
+function saveTireDraft(id){
+  clearTimeout(tireTimer); tireTimer = null;
+  const d = tireDraft(); const stored = S.tires.get(id) || Object.assign({}, DEF_TIRE, { created: Date.now() });
+  if (!d.name) d.name = d.size || 'Комплект';
+  put('tires', id, Object.assign({}, stored, d)).then(() => { if (!S.config || !S.config.activeTire) return putConfig({ activeTire: activeTire().id }); }).catch(writeFail);
+}
+function countRefs(id){ let n = 0; S.fills.forEach(f => { if (f.tire === id) n++; }); return n; }
+function renderTires(){
+  const c = cfg(), list = tiresList(), act = activeTire(), v = $('#view');
+  const sel = tireById(S.tireEditId) || act; S.tireEditId = sel.id;
+  const refs = countRefs(sel.id);
+  v.innerHTML =
+  '<section class="panel"><h1 class="h">Шины и реальный пробег</h1>' +
+    '<p class="lead">Одометр ГАЗ-21 крутится от коробки передач и рассчитан на штатные диагональные шины ' + esc(c.stock.size) + '. Здесь видно, насколько ваши шины меняют пробег, а значит, и расход.</p>' +
+    '<div class="sets">' + list.map(t =>
+      '<div class="set' + (t.id === sel.id ? ' is-sel' : '') + '"><button type="button" class="set-pick" data-pick="' + esc(t.id) + '"><b>' + esc(t.name || t.size) + '</b><small>' + esc(t.size) + ' · ' + (t.type === 'bias' ? 'диагональная' : 'радиальная') + ' · ' + fmt(num(t.pressure), 1) + ' бар</small></button>' +
+      (t.id === act.id ? '<span class="chip on">на машине</span>' : '<button type="button" class="chip" data-mount="' + esc(t.id) + '">поставить</button>') + '</div>').join('') + '</div>' +
+    '<div><button type="button" class="btn ghost small" id="t-new">Добавить комплект</button></div></section>' +
+  '<section class="panel"><div class="lbl">' + (sel.id === act.id ? 'Стоит на машине' : 'Сейчас не на машине') + '</div>' +
+    '<div class="form">' +
+      '<label class="fld"><span>Название</span><input id="t-name" autocomplete="off" value="' + esc(sel.name) + '"></label>' +
+      '<div class="grid2">' +
+        '<label class="fld"><span>Размер</span><input id="t-size" autocomplete="off" spellcheck="false" autocapitalize="characters" value="' + esc(sel.size) + '"></label>' +
+        '<label class="fld"><span>Давление на холодную, бар</span><input id="t-p" inputmode="decimal" autocomplete="off" value="' + esc(fmtIn(sel.pressure)) + '"></label>' +
+      '</div><p class="hint" id="t-parse"></p>' +
+      segRadios('t-type', [['radial','Радиальная'],['bias','Диагональная']], sel.type === 'bias' ? 'bias' : 'radial', 'Конструкция') +
+      '<div class="grid2">' +
+        '<label class="fld"><span>Протектор новой, мм</span><input id="t-tn" inputmode="decimal" autocomplete="off" value="' + esc(fmtIn(sel.treadNew)) + '"></label>' +
+        '<label class="fld"><span>Протектор сейчас, мм</span><input id="t-tc" inputmode="decimal" autocomplete="off" value="' + esc(fmtIn(sel.treadNow)) + '"></label>' +
+      '</div>' +
+      (list.length > 1 ? (refs ? '<p class="hint">Комплект есть в ' + refs + ' ' + plural(refs, 'заправке', 'заправках', 'заправках') + ', поэтому удалить его нельзя.</p>' : '<div><button type="button" class="btn danger small" id="t-del">Удалить комплект</button></div>') : '') +
+    '</div></section>' +
+  '<section class="panel" id="t-out"></section>' +
+  '<section class="panel" id="t-sens"></section>' +
+  '<section class="panel" id="t-cal"><h2 class="h2">Калибровка заездом</h2><p class="say" id="cal-status"></p>' +
+    '<p class="hint">Самый точный способ. Проедьте 20–50 км по ровной трассе и сравните одометр с настоящим расстоянием: по навигатору (пройденный путь поездки) или по километровым столбам. Калибровка учтёт всё сразу: шины, шестерни привода спидометра и передаточное число заднего моста.</p>' +
+    '<div class="grid3">' +
+      '<label class="fld"><span>По одометру, км</span><input id="c-odo" inputmode="decimal" autocomplete="off"></label>' +
+      '<label class="fld"><span>На самом деле, км</span><input id="c-real" inputmode="decimal" autocomplete="off"></label>' +
+      '<label class="fld"><span>Давление, бар</span><input id="c-p" inputmode="decimal" autocomplete="off" value="' + esc(fmtIn(act.pressure)) + '"></label>' +
+    '</div><p class="hint" id="cal-prev"></p><p class="err" id="cal-err" hidden></p>' +
+    '<div class="actions"><button type="button" class="btn primary" id="c-save">Сохранить калибровку</button>' + (c.calib ? '<button type="button" class="btn ghost" id="c-reset">Сбросить</button>' : '') + '</div></section>' +
+  '<details class="panel how"><summary>Как считается</summary>' +
+    '<pre class="formula">Свободный диаметр  D = d × 25,4 + 2 × B × H/100\n' +
+    '                   (у дюймовых 6.70-15 профиль ≈ 96 %)\n' +
+    'Износ              D − 2 × (протектор новой − сейчас)\n' +
+    'Жёсткость шины     K ≈ 0,0025 × p[кПа] × √(B × D) + 30, Н/мм\n' +
+    'Прогиб             δ = F / K,  F = нагрузка на колесо × 9,81\n' +
+    'Радиус качения     радиальная: R − δ/3\n' +
+    '                   диагональная: R − δ/2 (приближённо)\n' +
+    'Поправка           k = окружность качения / окружность,\n' +
+    '                   на которую рассчитан одометр\n' +
+    'Реальный пробег    = пробег по одометру × k\n' +
+    'Расход             = литры / реальный пробег × 100</pre>' +
+    '<p class="hint">У радиальной шины стальной брекер почти не растягивается, поэтому под нагрузкой колесо катится почти как ненагруженное: радиус качения меньше свободного примерно на треть прогиба, а не на весь прогиб. Коэффициенты жёсткости — средние для легковых шин. Их ошибка во многом сокращается, потому что считается отношение двух окружностей. Калибровка заездом убирает её совсем.</p>' +
+  '</details>';
+
+  $$('[data-pick]', v).forEach(b => b.addEventListener('click', () => { if (tireTimer) saveTireDraft(S.tireEditId); S.tireEditId = b.dataset.pick; renderTires(); }));
+  $$('[data-mount]', v).forEach(b => b.addEventListener('click', async () => {
+    const t = tireById(b.dataset.mount);
+    try { await putConfig({ activeTire: b.dataset.mount }); toast('«' + (t ? (t.name || t.size) : 'Комплект') + '» стоит на машине'); } catch (e) { writeFail(e); }
+  }));
+  $('#t-new').addEventListener('click', async () => {
+    if (tireTimer) saveTireDraft(S.tireEditId);
+    const base = activeTire(); const id = newId();
+    try {
+      await ensureTire(base);
+      S.tireEditId = id;
+      await put('tires', id, { name: 'Новый комплект', size: base.size, type: base.type, treadNew: base.treadNew, treadNow: base.treadNew, pressure: base.pressure, created: Date.now() });
+      renderTires(); const n = $('#t-name'); if (n){ n.focus(); n.select(); }
+    } catch (e) { writeFail(e); }
+  });
+  const delBtn = $('#t-del');
+  if (delBtn) armed(delBtn, async () => {
+    const id = sel.id; clearTimeout(tireTimer); tireTimer = null;
+    try {
+      if (cfg().activeTire === id){ const other = tiresList().find(t => t.id !== id); if (other) await putConfig({ activeTire: other.id }); }
+      await del('tires', id); S.tireEditId = null; toast('Комплект удалён'); renderTires();
+    } catch (e) { writeFail(e); }
+  });
+  ['#t-name', '#t-size', '#t-p', '#t-tn', '#t-tc'].forEach(id => {
+    $(id).addEventListener('input', () => { refreshTires(); clearTimeout(tireTimer); tireTimer = setTimeout(() => saveTireDraft(sel.id), 700); });
+    $(id).addEventListener('change', () => { if (tireTimer) saveTireDraft(sel.id); });
+  });
+  $$('input[name="t-type"]', v).forEach(r => r.addEventListener('change', () => { refreshTires(); saveTireDraft(sel.id); }));
+  ['#c-odo', '#c-real', '#c-p'].forEach(id => $(id).addEventListener('input', refreshCal));
+  $('#c-save').addEventListener('click', saveCalib);
+  const rs = $('#c-reset'); if (rs) armed(rs, async () => { try { await putConfig({ calib: null }); toast('Калибровка сброшена'); renderTires(); } catch (e) { writeFail(e); } }, 'Точно сбросить?');
+  refreshTires();
+}
+function refreshTires(){
+  const out = $('#t-out'); if (!out) return;
+  const c = cfg(), d = tireDraft(), act = activeTire(), isAct = S.tireEditId === act.id;
+  const parsed = parseSize(d.size);
+  $('#t-parse').textContent = parsed
+    ? 'Ширина ' + fmt(parsed.W, 0) + ' мм, профиль ' + fmt(parsed.AR * 100, 0) + ' %, диск ' + fmt(parsed.rim, parsed.rim % 1 ? 1 : 0) + '″' + (parsed.kind === 'inch' ? ' (у дюймовых шин профиль взят ≈96 %)' : '') + '.'
+    : 'Пишите размер как 205/75 R16 или 6.70-15.';
+  const load = rearLoad(c);
+  const st = { pressure: d.pressure, treadNew: d.treadNew, treadNow: d.treadNow, loadKg: load };
+  const g = tireGeom(d, st), codo = odoCirc(c);
+  if (!g || !codo){
+    out.innerHTML = '<p class="muted">Чтобы посчитать, укажите размер и давление.</p>';
+    $('#t-sens').innerHTML = ''; $('#t-sens').hidden = true; refreshCal(); return;
+  }
+  const k = g.C / codo;
+  out.innerHTML =
+    '<div class="lbl">Поправка пробега' + (isAct ? '' : ' — если поставить этот комплект') + '</div>' +
+    '<div class="big"><b>×' + fmt(k, 3) + '</b><span>' + (Math.abs(k - 1) < 0.0005 ? 'одометр считает точно' : (k > 1 ? 'одометр недосчитывает ' : 'одометр насчитывает лишние ') + fmt(Math.abs(k - 1) * 100, 1) + ' %') + '</span></div>' +
+    '<p class="say">1000 км по одометру — это <b>' + fmt(1000 * k, 0) + ' км</b> на самом деле. На спидометре 60 — реально около ' + fmt(60 * k, 0) + ' км/ч, на 90 — около ' + fmt(90 * k, 0) + ' км/ч (без учёта погрешности самой стрелки).</p>' +
+    '<div class="kv">' +
+      kv('Свободный диаметр', fmt(g.D0, 0) + ' мм' + (g.wear > 0 ? ' <small>(новой ' + fmt(g.D0new, 0) + ')</small>' : '')) +
+      kv('Нагрузка на заднее колесо', fmt(load, 0) + ' кг') +
+      kv('Жёсткость шины', '≈ ' + fmt(g.K, 0) + ' Н/мм') +
+      kv('Прогиб под нагрузкой', fmt(g.defl, 1) + ' мм') +
+      kv('Статический радиус', fmt(g.Rst, 1) + ' мм') +
+      kv('Радиус качения', fmt(g.Rr, 1) + ' мм') +
+      kv('Окружность качения', fmt(g.C, 0) + ' мм') +
+      kv('Одометр рассчитан на', fmt(codo, 0) + ' мм <small>' + (c.calib ? 'по заезду' : 'штатная шина') + '</small>') +
+    '</div>' +
+    '<p class="hint">Статический радиус можно проверить рулеткой: от центра колеса до асфальта, на ровном месте. Нагрузка берётся с вкладки «Машина».</p>';
+  const gg = x => { const r = tireGeom(d, Object.assign({}, st, x)); return r ? r.C / g.C - 1 : NaN; };
+  const sg = stockGeom(c);
+  const rows = [
+    ['Давление на 0,3 бар ниже', gg({ pressure: d.pressure - 0.3 })],
+    ['Протектор стёрся ещё на 1 мм', gg({ treadNow: (isFinite(d.treadNow) ? d.treadNow : d.treadNew) - 1, treadNew: isFinite(d.treadNew) ? d.treadNew : 9 })],
+    ['+100 кг в багажнике', gg({ loadKg: load + 50 })],
+    ['Диаметр против штатной ' + esc(c.stock.size), sg ? g.D0new / sg.D0new - 1 : NaN]
+  ];
+  $('#t-sens').hidden = false;
+  $('#t-sens').innerHTML = '<h2 class="h2">Что сильнее меняет пробег</h2><div class="kv">' + rows.map(r => kv(r[0], '<span class="' + (r[1] >= 0 ? 'pos' : 'neg') + '">' + fmtPct(r[1]) + '</span>')).join('') + '</div>' +
+    '<p class="hint">' + (d.type === 'bias'
+      ? 'У диагональной шины протектор сильнее мнётся под нагрузкой, поэтому давление влияет на пробег заметнее, чем у радиальной.'
+      : 'У радиальной шины давление влияет слабо: стальной брекер почти не растягивается. Сильнее влияют износ протектора и размер шины.') + '</p>';
+  refreshCal();
+}
+function refreshCal(){
+  const s = $('#cal-status'); if (!s) return;
+  const c = cfg(), act = activeTire();
+  if (c.calib){
+    const k = c.calib;
+    s.innerHTML = 'Сейчас по заезду ' + esc(fmtDate(k.date)) + ': <b>' + fmt(num(k.realKm), 1) + ' км</b> на самом деле на ' + fmt(num(k.odoKm), 1) + ' км по одометру (×' + fmt(num(k.kcal), 3) + '), шины «' + esc(k.tire) + '», ' + fmt(num(k.pressure), 1) + ' бар.';
+  } else {
+    s.innerHTML = 'Калибровки пока нет. Поправка считается от штатной шины ' + esc(c.stock.size) + ' (' + (c.stock.type === 'bias' ? 'диагональная' : 'радиальная') + ', ' + fmt(num(c.stock.pressure), 1) + ' бар). Это оценка с точностью около 1 %.';
+  }
+  const o = num($('#c-odo').value), r = num($('#c-real').value);
+  $('#cal-prev').innerHTML = (o > 0 && r > 0 ? 'По этому заезду поправка <b>×' + fmt(r / o, 3) + '</b>. ' : '') + 'Калибруются шины «' + esc(act.name || act.size) + '», которые стоят на машине.';
+}
+async function saveCalib(){
+  const c = cfg(), act = activeTire(), err = $('#cal-err'); err.hidden = true;
+  const o = num($('#c-odo').value), r = num($('#c-real').value), p = num($('#c-p').value);
+  const fail = m => { err.textContent = m; err.hidden = false; };
+  if (!(o > 0) || !(r > 0)) return fail('Укажите оба расстояния: по одометру и на самом деле.');
+  if (o < 5) return fail('Слишком короткий заезд. Нужно хотя бы 10 км, лучше 20–50.');
+  const kcal = r / o;
+  if (kcal < 0.8 || kcal > 1.2) return fail('Разница больше 20 %. Проверьте цифры.');
+  const g = tireGeom(act, { pressure: isFinite(p) ? p : act.pressure, treadNew: act.treadNew, treadNow: act.treadNow, loadKg: rearLoad(c) });
+  if (!g) return fail('Не получается посчитать шину: проверьте размер и давление комплекта.');
+  try {
+    await ensureTire(act);
+    await putConfig({ calib: { codo: g.C / kcal, kcal, odoKm: o, realKm: r, date: todayISO(), tire: act.name || act.size, pressure: isFinite(p) ? p : num(act.pressure) } });
+    toast('Калибровка сохранена'); renderTires();
+  } catch (e) { writeFail(e); }
+}
+
+/* ---------- views: car & data ---------- */
+let carTimer = null;
+function carDraft(){
+  const typeEl = $('input[name="k-stype"]:checked');
+  return {
+    car: $('#k-car').value.trim().slice(0, 60) || DEF_CFG.car, currency: $('#k-cur').value.trim().slice(0, 8) || '₽', fuel: $('#k-fuel').value.trim().slice(0, 40),
+    rollover: num($('#k-roll').value), curb: num($('#k-curb').value), rearShare: num($('#k-share').value), people: num($('#k-people').value), cargo: num($('#k-cargo').value),
+    stock: { size: $('#k-ssize').value.trim().slice(0, 30) || DEF_CFG.stock.size, type: typeEl ? typeEl.value : 'bias', pressure: num($('#k-sp').value) }
+  };
+}
+function saveCar(){ clearTimeout(carTimer); carTimer = null; putConfig(carDraft()).catch(writeFail); }
+function renderCar(){
+  const c = cfg(), v = $('#view');
+  const f = (id, label, val, mode) => '<label class="fld"><span>' + label + '</span><input id="' + id + '" autocomplete="off"' + (mode ? ' inputmode="' + mode + '"' : '') + ' value="' + esc(val) + '"></label>';
+  v.innerHTML =
+  '<section class="panel"><h1 class="h">Машина</h1><div class="form">' +
+    f('k-car', 'Название', c.car) +
+    '<div class="grid2">' + f('k-cur', 'Валюта', c.currency).replace('autocomplete="off"', 'autocomplete="off" list="dl-cur"') + f('k-fuel', 'Топливо по умолчанию', c.fuel).replace('autocomplete="off"', 'autocomplete="off" list="dl-fuel"') + '</div>' +
+    f('k-roll', 'Одометр обнуляется после, км', fmtIn(c.rollover), 'numeric') +
+    '<p class="hint">У ГАЗ-21 счётчик пятизначный: после 99 999 снова идут нули. Журнал это заметит и посчитает пробег правильно.</p>' +
+  '</div></section>' +
+  '<section class="panel"><h2 class="h2">Нагрузка на задние колёса</h2>' +
+    '<p class="hint">Трос спидометра идёт от коробки, а коробка через кардан крутит задний мост. Значит, пробег отмеряют задние колёса, и для расчёта важна нагрузка на них.</p>' +
+    '<div class="grid2">' + f('k-curb', 'Снаряжённая масса, кг', fmtIn(c.curb), 'numeric') + f('k-share', 'Доля на задний мост, %', fmtIn(c.rearShare), 'decimal') +
+      f('k-people', 'Люди в салоне обычно, кг', fmtIn(c.people), 'numeric') + f('k-cargo', 'Груз в багажнике обычно, кг', fmtIn(c.cargo), 'numeric') + '</div>' +
+    '<p class="say" id="k-load"></p>' +
+    '<p class="hint">Снаряжённая масса ГАЗ-21 около 1460 кг, у разных серий немного отличается: сверьтесь с документами. Груз в багажнике почти целиком ложится на задний мост.</p>' +
+  '</section>' +
+  '<section class="panel"><h2 class="h2">Штатная шина</h2><p class="hint">Под неё рассчитан привод спидометра. По ней считается поправка, пока нет калибровки заездом.</p>' +
+    '<div class="grid2">' + f('k-ssize', 'Размер', c.stock.size) + f('k-sp', 'Давление, бар', fmtIn(c.stock.pressure), 'decimal') + '</div>' +
+    segRadios('k-stype', [['bias','Диагональная'],['radial','Радиальная']], c.stock.type === 'radial' ? 'radial' : 'bias', 'Конструкция') +
+  '</section>' +
+  (!IS_ARTIFACT && !IS_INSTALLED ? '<section class="panel"><h2 class="h2">Установка</h2><p class="hint">' + installHint() + '</p></section>' : '') +
+  '<section class="panel"><h2 class="h2">Резервная копия</h2><p class="hint" id="k-store"></p>' +
+    '<div class="actions"><button type="button" class="btn ghost" id="x-json">Сохранить копию</button><button type="button" class="btn ghost" id="x-csv">Таблица для Excel</button>' +
+    '<label class="btn ghost file">Загрузить копию<input type="file" id="x-imp" accept=".json,application/json"></label></div>' +
+    '<div id="x-msg" class="form"></div></section>';
+  $$('#view input:not([type=file]):not([type=radio])').forEach(i => {
+    i.addEventListener('input', () => { refreshCar(); clearTimeout(carTimer); carTimer = setTimeout(saveCar, 700); });
+    i.addEventListener('change', () => { if (carTimer) saveCar(); });
+  });
+  $$('input[name="k-stype"]').forEach(r => r.addEventListener('change', saveCar));
+  $('#x-json').addEventListener('click', () => exportFile('json'));
+  $('#x-csv').addEventListener('click', () => exportFile('csv'));
+  $('#x-imp').addEventListener('change', importFile);
+  refreshCar();
+}
+function refreshCar(){
+  const el = $('#k-load'); if (!el) return;
+  const d = Object.assign({}, cfg(), carDraft());
+  el.innerHTML = 'На одно заднее колесо приходится около <b>' + fmt(rearLoad(d), 0) + ' кг</b>.';
+  const lb = lastBackup();
+  $('#k-store').textContent = S.mode === 'db'
+    ? 'Записи хранятся вместе с этой страницей в Claude: открываются и на телефоне, и на компьютере. Копия в файл — на всякий случай.'
+    : IS_ARTIFACT ? 'Записи хранятся только в этом браузере. Время от времени сохраняйте копию в файл.'
+    : 'Записи хранятся только на этом устройстве, в памяти приложения. Раз в месяц сохраняйте копию: «Сохранить копию» → «Сохранить в Файлы». На новом телефоне журнал переносится кнопкой «Загрузить копию».' + (lb ? ' Последняя копия: ' + fmtDate(isoOf(lb)) + '.' : '');
+}
+const BK_KEY = LS_KEY + ':backup';
+function lastBackup(){ try { return +localStorage.getItem(BK_KEY) || 0; } catch (e) { return 0; } }
+function markBackup(){ try { localStorage.setItem(BK_KEY, String(Date.now())); } catch (e) {} if (!IS_ARTIFACT) backupNote(); if (S.route === 'car') refreshCar(); }
+function backupNote(){
+  if (IS_ARTIFACT || S.mode !== 'local') return;
+  const n = $('#note'), last = lastBackup(), days = Math.floor((Date.now() - last) / 864e5);
+  if (S.fills.size >= 5 && (!last || days > 30) && S.route !== 'car'){
+    setNote('<p>' + (last ? 'Копию журнала вы сохраняли ' + days + ' ' + plural(days, 'день', 'дня', 'дней') + ' назад.' : 'Копию журнала вы ещё не сохраняли.') + ' Записи хранятся только на этом телефоне.</p><a class="btn ghost small" href="#car">Сохранить копию</a>', 'backup');
+  } else if (n.dataset.kind === 'backup') setNote(null);
+}
+function dump(){ return { app: 'volga-log', v: 1, exported: new Date().toISOString(), config: S.config || DEF_CFG, tires: Object.fromEntries(S.tires), fills: Object.fromEntries(S.fills) }; }
+function csv(){
+  const A = S.A, n = (x, d) => isFinite(x) ? (+x).toFixed(d).replace('.', ',') : '';
+  const q = s => { s = String(s == null ? '' : s); if (/^[=+@\-]/.test(s) && !/^-?\d/.test(s)) s = "'" + s; return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const head = ['Дата','Одометр, км','Литры','Цена за литр','Сумма','Полный бак','Пропуск перед','Условия','Топливо','АЗС','Давление, бар','Протектор, мм','Поправка пробега','Км по одометру','Км реально','Расход по одометру','Расход реальный','Заметка'];
+  const rows = A.list.map(e => [e.date, n(e.odoN, 1), n(e.litN, 2), n(num(e.price), 2), n(e.totN, 2), e.full ? 'да' : 'нет', e.missed ? 'да' : 'нет', condName(e.cond), e.fuel, e.station, n(num(e.tp), 2), n(num(e.tt), 1), n(e.k, 4),
+    e.seg ? n(e.seg.dist, 1) : '', e.seg ? n(e.seg.real, 1) : '', e.seg ? n(e.seg.odo100, 2) : '', e.seg ? n(e.seg.real100, 2) : '', e.note].map(q).join(';'));
+  return '﻿' + [head.join(';')].concat(rows).join('\r\n');
+}
+async function exportFile(kind){
+  const data = kind === 'json' ? JSON.stringify(dump(), null, 1) : csv();
+  const filename = 'volga-' + (kind === 'json' ? 'kopiya' : 'zapravki') + '-' + todayISO() + '.' + kind;
+  const msg = $('#x-msg');
+  const fallback = () => {
+    msg.innerHTML = '<p class="hint">Сохранить файл здесь не получается. Скопируйте текст ниже и сохраните его в заметках или в файле.</p><textarea class="dump" id="x-dump" readonly></textarea><div><button type="button" class="btn ghost small" id="x-copy">Скопировать</button></div>';
+    $('#x-dump').value = data;
+    $('#x-copy').addEventListener('click', () => {
+      const ta = $('#x-dump');
+      try { navigator.clipboard.writeText(data).then(() => toast('Скопировано'), () => { ta.focus(); ta.select(); }); } catch (e) { ta.focus(); ta.select(); }
+    });
+  };
+  if (!DL){
+    if (IS_ARTIFACT) return fallback();
+    // standalone: share sheet ("Сохранить в Файлы" on iPhone), else a plain download
+    const type = kind === 'json' ? 'application/json' : 'text/csv';
+    let file = null; try { file = new File([data], filename, { type }); } catch (e) { file = null; }
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })){
+      try { await navigator.share({ files: [file] }); if (kind === 'json') markBackup(); toast('Готово'); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    try {
+      const url = URL.createObjectURL(new Blob([data], { type }));
+      const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      if (kind === 'json') markBackup();
+      toast('Файл сохранён');
+    } catch (e) { fallback(); }
+    return;
+  }
+  try { const r = await DL.save({ filename, data }); if (r && r.status === 'saved'){ if (kind === 'json') markBackup(); toast('Файл сохранён'); } }
+  catch (e) {
+    if (e && (e.code === 'declined')) return;
+    if (e && e.code === 'rate_limited') { toast('Подождите немного и нажмите ещё раз'); return; }
+    fallback();
+  }
+}
+async function importFile(ev){
+  const file = ev.target.files && ev.target.files[0]; const msg = $('#x-msg'); if (!file) return;
+  let obj = null;
+  try { obj = JSON.parse(await file.text()); } catch (e) { obj = null; }
+  ev.target.value = '';
+  if (!obj || obj.app !== 'volga-log' || typeof obj.fills !== 'object'){ msg.innerHTML = '<p class="err">Это не копия бортжурнала. Выберите файл, сохранённый кнопкой «Сохранить копию».</p>'; return; }
+  const fills = Object.entries(obj.fills || {}).filter(([id, f]) => ID_OK.test(id) && id !== '.' && id !== '..' && f && typeof f.date === 'string' && isFinite(num(f.odo)));
+  const tires = Object.entries(obj.tires || {}).filter(([id, t]) => ID_OK.test(id) && id !== '.' && id !== '..' && t && typeof t.size === 'string');
+  msg.innerHTML = '<p class="say">В файле ' + fills.length + ' ' + plural(fills.length, 'заправка', 'заправки', 'заправок') + ' и ' + tires.length + ' ' + plural(tires.length, 'комплект', 'комплекта', 'комплектов') + ' шин. Записи с теми же номерами заменятся, остальные останутся.</p>' +
+    '<div class="actions"><button type="button" class="btn primary" id="x-go">Загрузить</button><button type="button" class="btn ghost" id="x-no">Отмена</button></div>';
+  $('#x-no').addEventListener('click', () => { msg.innerHTML = ''; });
+  $('#x-go').addEventListener('click', async () => {
+    $('#x-go').disabled = true;
+    try {
+      for (const [id, t] of tires) await put('tires', id, t);
+      for (const [id, f] of fills) await put('fills', id, f);
+      if (obj.config && typeof obj.config === 'object') await putConfig(obj.config);
+      msg.innerHTML = ''; toast('Копия загружена');
+    } catch (e) { $('#x-go').disabled = false; writeFail(e); }
+  });
+}
+
+/* ---------- routing & data flow ---------- */
+const VIEWS = { log: { render: renderLog }, stats: { render: renderStats }, add: { render: renderAdd, refresh: refreshAdd }, tires: { render: renderTires, refresh: refreshTires }, car: { render: renderCar, refresh: refreshCar } };
+function renderView(force){
+  const vw = VIEWS[S.route];
+  if (!force && vw.refresh && (S.route === 'add' || editingNow() || tireTimer || carTimer)) { vw.refresh(); return; }
+  vw.render();
+}
+function route(){
+  let r = (location.hash || '').replace('#', '');
+  if (!VIEWS[r]) r = 'log';
+  if (r !== 'add') S.editId = null;
+  if (S.route === 'tires' && r !== 'tires' && tireTimer) saveTireDraft(S.tireEditId);
+  if (S.route === 'car' && r !== 'car' && carTimer) saveCar();
+  S.route = r;
+  $$('.tabs a').forEach(a => { if (a.dataset.r === r) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  renderView(true);
+  backupNote();
+  window.scrollTo(0, 0);
+}
+function onData(){ S.A = compute(); renderHeader(); renderView(false); backupNote(); }
+function dbErr(e){
+  if (e && e.code === 'revoked') setNote('Доступ к записям закрыт.', 'warn');
+  else setNote('Не получается загрузить записи. Обновите страницу чуть позже.', 'warn');
+}
+function goLocal(){
+  S.mode = 'local';
+  const d = Local.load();
+  if (d){ S.fills = new Map(Object.entries(d.fills || {})); S.tires = new Map(Object.entries(d.tires || {})); S.config = d.config || null; }
+  S.ready = { fills: true, tires: true, config: true };
+  if (IS_ARTIFACT) setNote('Записи сохраняются только в этом браузере. Время от времени сохраняйте копию на вкладке «Машина».', 'warn');
+  else { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {} }
+  onData();
+}
+async function init(){
+  S.A = compute(); renderHeader();
+  window.addEventListener('hashchange', route);
+  $('.tab-add').addEventListener('click', () => { if (S.route === 'add' && S.editId){ S.editId = null; renderView(true); } });
+  route();
+  const timer = setTimeout(() => { if (S.mode === 'db' && !(S.ready.fills && S.ready.tires && S.ready.config)) setNote('Хранилище пока не отвечает. Записи появятся, когда восстановится связь.', 'wait'); }, 10000);
+  if (!IS_ARTIFACT && 'serviceWorker' in navigator && location.protocol === 'https:'){
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  }
+  let db = null;
+  try { db = IS_ARTIFACT ? await window.claude.use('db') : null; } catch (e) { db = null; }
+  if (!db){ clearTimeout(timer); goLocal(); }
+  else {
+    DB = db; S.mode = 'db';
+    const done = () => { if (S.ready.fills && S.ready.tires && S.ready.config){ clearTimeout(timer); if ($('#note').dataset.kind === 'wait') setNote(null); } };
+    try {
+      db.collection('fills').onSnapshot(s => { S.fills = new Map(s.docs.map(d => [d.id, d.data()])); if (!s.metadata.fromCache) S.ready.fills = true; done(); onData(); }, e => { S.ready.fills = true; done(); dbErr(e); onData(); });
+      db.collection('tires').onSnapshot(s => { S.tires = new Map(s.docs.map(d => [d.id, d.data()])); if (!s.metadata.fromCache) S.ready.tires = true; done(); onData(); }, e => { S.ready.tires = true; done(); dbErr(e); onData(); });
+      db.doc('config/main').onSnapshot(s => { S.config = s.exists ? s.data() : null; if (!s.metadata.fromCache) S.ready.config = true; done(); onData(); }, e => { S.ready.config = true; done(); dbErr(e); onData(); });
+    } catch (e) { clearTimeout(timer); goLocal(); }
+  }
+  try { DL = (window.claude && typeof window.claude.use === 'function') ? await window.claude.use('downloads') : null; } catch (e) { DL = null; }
+}
+init();
+})();
+</script>
+</body>
+</html>
